@@ -57,6 +57,17 @@ class _UploadsLibraryState extends ConsumerState<_UploadsLibrary> {
   String _filing = '';
   String? _error;
 
+  List<String> get _filings {
+    final lanes = ref.watch(claimLanesProvider(widget.caseId));
+    return [
+      claimPacketNames[ClaimPacket.newClaim]!,
+      for (final packet in evidencePackets(lanes))
+        if (packet != ClaimPacket.newClaim) claimPacketNames[packet]!,
+    ];
+  }
+
+  String get _uploadPacket => _filings.first;
+
   Future<void> _remove(ClaimDocument document) async {
     final remove = await showDialog<bool>(
       context: context,
@@ -106,6 +117,12 @@ class _UploadsLibraryState extends ConsumerState<_UploadsLibrary> {
         EarlierClaimNote(caseId: widget.caseId),
         const LeadText(
           'Files you add for this claim show up here. Adding a file is part of the step that needs it.',
+        ),
+        const SizedBox(height: 16),
+        ClaimUploadPanel(
+          caseId: widget.caseId,
+          packet: _uploadPacket,
+          filings: _filings,
         ),
         if (widget.documents.isNotEmpty) ...[
           const SizedBox(height: 16),

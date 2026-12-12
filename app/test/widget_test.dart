@@ -250,6 +250,8 @@ void main() {
       find.textContaining('Files you add for this claim show up here'),
       findsOneWidget,
     );
+    expect(find.text('Kind of file'), findsOneWidget);
+    expect(find.text('Drop a PDF, JPEG, or PNG here'), findsOneWidget);
     expect(find.text('Onboarding'), findsNothing);
   });
 

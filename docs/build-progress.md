@@ -2,7 +2,7 @@
 
 **Spec:** `Veteran_Claims_Buddy_Engineering_Handoff.md`  
 **Routes:** `docs/page-navigation.md` wins if a screen or route disagrees with the handoff.  
-**Updated:** 2026-11-20
+**Updated:** 2026-12-12
 
 This file is the implementation checklist. The handoff stays the spec. Update this file in the same change that finishes, blocks, or expands a step. Do not mark a phase complete while any item in it is open. Stop at owner gates.
 
@@ -291,6 +291,7 @@ Done on 2026-09-29. Ids are in `docs/environment-values.md`.
 
 | Date | What changed |
 | --- | --- |
+| 2026-12-12 | My Uploads keeps the kind list and the drop target on the page, even before any file is saved. The list and filters sit under that. UI-only; no backend change. |
 | 2026-11-20 | My Uploads leaves the path between Conditions and Forms. It is the last claim section, a library for this claim: name, kind, filing, a PDF or image icon, Remove, and filters. The upload dialog opens from Case Info (earlier decision), Decisions, How this connects to service when that filing can take files, and Nexus Letters when one is prepared. Kind of file is the existing list. A file does not finish a condition part. UI-only; no backend change. |
 | 2026-11-20 | Return visits no longer flash the enroll form. While `confirmAuthState` is still running for a phone that is already enrolled, `/mfa/enroll` shows `OpeningAccountFrame`: title "Opening your account", a spinner, and Sign out. A failed check stays on that frame with Try again. The "Add a phone number" form shows only when no phone is enrolled. UI-only; no backend change. |
 | 2026-11-18 | Signed-out auth screens share one frame. The mark sits above a form card on a phone, and a brand card sits beside the form on a wide window. Each screen opens with an eyebrow, a title, and a lead. Sign in, create account, and password reset can show the password. Forgot password and reset use Back with the primary action. Quiet paths such as Create account, Forgot password, and Sign out stay the size of their labels. Errors use `ErrorText`. A confirmation uses `InfoNote`. UI-only; no backend change. |

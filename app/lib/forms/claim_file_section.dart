@@ -411,24 +411,54 @@ Future<bool> showClaimUpload({
 }) async {
   final saved = await showDialog<bool>(
     context: context,
-    builder: (context) => _ClaimUploadDialog(
-      caseId: caseId,
-      packet: packet,
-      documentType: documentTypes.containsKey(documentType)
-          ? documentType
-          : 'other',
-      lockType: lockType,
-    ),
+    builder: (context) {
+      return Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Add a file',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 16),
+                ClaimUploadPanel(
+                  caseId: caseId,
+                  packet: packet,
+                  documentType: documentType,
+                  lockType: lockType,
+                  onUploaded: () => Navigator.of(context).pop(true),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
   );
   return saved ?? false;
 }
 
-class _ClaimUploadDialog extends ConsumerStatefulWidget {
-  const _ClaimUploadDialog({
+/// The kind list and the drop target. My Uploads shows this on the page.
+/// Other steps open it inside [showClaimUpload].
+class ClaimUploadPanel extends ConsumerStatefulWidget {
+  const ClaimUploadPanel({
+    super.key,
     required this.caseId,
     required this.packet,
-    required this.documentType,
-    required this.lockType,
+    this.documentType = 'other',
+    this.lockType = false,
+    this.filings = const [],
+    this.onUploaded,
   });
 
   final String caseId;
@@ -436,12 +466,19 @@ class _ClaimUploadDialog extends ConsumerStatefulWidget {
   final String documentType;
   final bool lockType;
 
+  /// Packet names. More than one shows a filing choice.
+  final List<String> filings;
+  final VoidCallback? onUploaded;
+
   @override
-  ConsumerState<_ClaimUploadDialog> createState() => _ClaimUploadDialogState();
+  ConsumerState<ClaimUploadPanel> createState() => _ClaimUploadPanelState();
 }
 
-class _ClaimUploadDialogState extends ConsumerState<_ClaimUploadDialog> {
-  late String _type = widget.documentType;
+class _ClaimUploadPanelState extends ConsumerState<ClaimUploadPanel> {
+  late String _type = documentTypes.containsKey(widget.documentType)
+      ? widget.documentType
+      : 'other';
+  late String _packet = widget.packet;
   var _hover = false;
   var _busy = false;
   String? _error;
@@ -512,79 +549,83 @@ class _ClaimUploadDialogState extends ConsumerState<_ClaimUploadDialog> {
           documentType: _type,
           documentDate: null,
           onProgress: onProgress,
-          packet: widget.packet,
+          packet: _packet,
         );
       },
     );
     if (!mounted) return;
     setState(() => _busy = false);
-    if (saved) Navigator.of(context).pop(true);
+    if (saved) widget.onUploaded?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     final kind = documentTypes[_type] ?? 'Something else';
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Add a file',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 16),
-              if (widget.lockType)
-                LeadText('This file is saved as a $kind.')
-              else
-                DropdownButtonFormField<String>(
-                  initialValue: _type,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Kind of file'),
-                  items: [
-                    for (final entry in documentTypes.entries)
-                      DropdownMenuItem(
-                        value: entry.key,
-                        child: Text(
-                          entry.value,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: _busy
-                      ? null
-                      : (value) {
-                          if (value == null) return;
-                          setState(() => _type = value);
-                        },
+    final filings = [
+      for (final name in widget.filings)
+        if (claimPacketFromName(name) != null) name,
+    ];
+    final showFiling = !widget.lockType && filings.length > 1;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.lockType)
+          LeadText('This file is saved as a $kind.')
+        else
+          DropdownButtonFormField<String>(
+            initialValue: _type,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Kind of file'),
+            items: [
+              for (final entry in documentTypes.entries)
+                DropdownMenuItem(
+                  value: entry.key,
+                  child: Text(entry.value, overflow: TextOverflow.ellipsis),
                 ),
-              const SizedBox(height: 16),
-              _DropZone(
-                hovering: _hover,
-                enabled: !_busy,
-                onTap: _pick,
-                onHover: (value) => setState(() => _hover = value),
-                onDrop: _drop,
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                ErrorText(_error!),
-              ],
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: _busy
-                    ? null
-                    : () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
-              ),
             ],
+            onChanged: _busy
+                ? null
+                : (value) {
+                    if (value == null) return;
+                    setState(() => _type = value);
+                  },
           ),
+        if (showFiling) ...[
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: filings.contains(_packet) ? _packet : filings.first,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Filing'),
+            items: [
+              for (final name in filings)
+                DropdownMenuItem(value: name, child: Text(_filingLabel(name))),
+            ],
+            onChanged: _busy
+                ? null
+                : (value) {
+                    if (value == null) return;
+                    setState(() => _packet = value);
+                  },
+          ),
+        ],
+        const SizedBox(height: 16),
+        _DropZone(
+          hovering: _hover,
+          enabled: !_busy,
+          onTap: _pick,
+          onHover: (value) => setState(() => _hover = value),
+          onDrop: _drop,
         ),
-      ),
+        if (_error != null) ...[const SizedBox(height: 12), ErrorText(_error!)],
+      ],
     );
   }
+}
+
+String _filingLabel(String name) {
+  for (final entry in claimPacketLabels.entries) {
+    if (claimPacketNames[entry.key] == name) return entry.value;
+  }
+  return name;
 }
